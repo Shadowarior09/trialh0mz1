@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة لو خيروك الاحترافية</title>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Tajawal', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1e1e2f 0%, #111119 100%);
+            color: #ffffff;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .game-container {
+            width: 90%;
+            max-width: 900px;
+            height: 85vh;
+            position: relative;
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            width: 100%;
+            text-align: center;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* حركة الظهور من الأسفل إلى الأعلى لشاشة البداية */
+        #welcome-screen.active .main-title,
+        #welcome-screen.active .subtitle,
+        #welcome-screen.active #start-btn {
+            animation: fadeInUp 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+            opacity: 0;
+        }
+
+        #welcome-screen.active .subtitle { animation-delay: 0.2s; }
+        #welcome-screen.active #start-btn { animation-delay: 0.4s; }
+
+        .game-heading {
+            font-size: 2.5rem;
+            margin-bottom: 2rem;
+            font-weight: 900;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .options-container {
+            display: flex;
+            width: 100%;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            height: 50%;
+        }
+
+        .option-card {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+            opacity: 0;
+            transform: translateY(-50px);
+        }
+
+        /* حركة ظهور الخيارات من الأعلى إلى الأسفل عند بدء اللعبة */
+        #game-screen.active .option-card {
+            animation: fadeInDown 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+        #game-screen.active .left-card { animation-delay: 0.15s; }
+
+        .option-text {
+            font-size: 1.8rem;
+            font-weight: 700;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .option-card:hover:not(.voted) {
+            transform: translateY(-5px);
+            border-color: #4e54c8;
+        }
+
+        /* تأثير التضخم والتقدم عند الضغط */
+        .option-card.selected-card {
+            transform: scale(1.08) !important;
+            border-color: #00ff88 !important;
+            box-shadow: 0 0 25px rgba(0, 255, 136, 0.4);
+        }
+
+        .option-card.voted {
+            pointer-events: none;
+        }
+
+        .percentage-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 0%;
+            background: linear-gradient(to top, rgba(78, 84, 200, 0.4), rgba(143, 148, 251, 0.4));
+            transition: height 1s cubic-bezier(0.1, 1, 0.1, 1);
+            z-index: 1;
+        }
+
+        .right-card .percentage-bar {
+            background: linear-gradient(to top, rgba(239, 71, 111, 0.4), rgba(255, 133, 161, 0.4));
+        }
+
+        .percentage-text {
+            position: absolute;
+            bottom: 20px;
+            font-size: 2rem;
+            font-weight: 900;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all 0.5s ease 0.3s;
+            z-index: 2;
+        }
+
+        .voted .percentage-text {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .btn-primary {
+            background: linear-gradient(90deg, #4e54c8, #8f94fb);
+            color: white;
+            border: none;
+            padding: 1rem 2.5rem;
+            font-size: 1.3rem;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(78, 84, 200, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(78, 84, 200, 0.6);
+        }
+
+        .controls {
+            width: 100%;
+            display: flex;
+            justify-content: flex-start;
+            margin-top: 1rem;
+        }
+
+        .btn-next {
+            background: #ffffff;
+            color: #111119;
+            border: none;
+            padding: 0.8rem 2.5rem;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-next.disabled {
+            background: rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.3);
+            cursor: not-allowed;
+        }
+
+        .footer-counter {
+            margin-top: 1.5rem;
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 600px) {
+            .options-container { flex-direction: column; }
+            .option-card { padding: 1rem; }
+            .option-text { font-size: 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <div id="welcome-screen" class="screen active">
+            <h1 class="main-title" style="font-size: 2.8rem; margin-bottom: 1rem;">مرحباً بك في لعبة لو خيروك</h1>
+            <p class="subtitle" style="font-size: 1.2rem; margin-bottom: 2rem; color: rgba(255,255,255,0.7);">اختر بعناية وتحدى نفسك!</p>
+            <button id="start-btn" class="btn-primary">ابدأ اللعب الآن</button>
+        </div>
+
+        <div id="game-screen" class="screen">
+            <h2 class="game-heading">لو خيروك...</h2>
+            
+            <div class="options-container">
+                <button id="option-a" class="option-card right-card">
+                    <span class="option-text" id="text-a">الخيار الأول</span>
+                    <div class="percentage-bar" id="bar-a"></div>
+                    <span class="percentage-text" id="percent-a">0%</span>
+                </button>
+
+                <button id="option-b" class="option-card left-card">
+                    <span class="option-text" id="text-b">الخيار الثاني</span>
+                    <div class="percentage-bar" id="bar-b"></div>
+                    <span class="percentage-text" id="percent-b">0%</span>
+                </button>
+            </div>
+
+            <div class="controls">
+                <button id="next-btn" class="btn-next disabled" disabled>التالي</button>
+            </div>
+            
+            <div class="footer-counter" id="question-counter">السؤال: 0 / 30</div>
+        </div>
+
+        <div id="end-screen" class="screen">
+            <h2 class="main-title">أحسنت! لقد أنهيت جميع الأسئلة</h2>
+            <p class="subtitle">شكراً لتجربتك النسخة الأولية للموقع.</p>
+            <button id="restart-btn" class="btn-primary">إعادة اللعب من جديد</button>
+        </div>
+    </div>
+
+    <script>
+        // مصفوفة الـ 30 سؤال
+        const questions = [
+            { id: 1, a: "تمتلك القدرة على الطيران", b: "تمتلك القدرة على الاختفاء" },
+            { id: 2, a: "تعيش في غابة معزولة وجميلة", b: "تعيش في شقة فاخرة بمدينة مزدحمة" },
+            { id: 3, a: "تقرأ أفكار الآخرين", b: "تتحكم في الوقت (إيقاف وتسريع)" },
+            { id: 4, a: "تأكل وجبتك المفضلة طوال حياتك مجاناً", b: "تسافر لأي بلد في العالم مجاناً دائماً" },
+            { id: 5, a: "تكون عبقرياً جداً ولكن غير مشهور", b: "تكون مشهوراً جداً ولكن ذكاءك محدود" },
+            { id: 6, a: "تستغني عن الهاتف لمدة سنة كاملة", b: "تستغني عن أكل الحلويات والوجبات السريعة سنة كاملة" },
+            { id: 7, a: "تمتلك أموالاً لا تنتهي بشرط ألا تسافر", b: "تسافر أينما تريد بشرط ألا تملك عقاراً خاصاً بك" },
+            { id: 8, a: "تععرف مستقبل العالم بعد 100 سنة", b: "تعرف أسرار الماضي الغامضة بالكامل" },
+            { id: 9, a: "تتكلم جميع لغات البشر بطلاقة", b: "تتحدث مع الحيوانات وتفهمها" },
+            { id: 10, a: "تكون دائماً متأخراً 10 دقائق عن مواعيدك", b: "تكون دائماً مبكراً بـ 20 دقيقة عن مواعيدك" },
+            { id: 11, a: "تعيش بدون تلفزيون وإنترنت", b: "تعيش بدون أصدقاء وأقارب" },
+            { id: 12, a: "تمشي تحت المطر الغزير دائماً", b: "تعيش تحت أشعة الشمس الحارقة دائماً" },
+            { id: 13, a: "تصبح بطلاً خارقاً ينقذ الناس سراً", b: "تصبح شخصية عامة محبوبة بدون قوى خارقة" },
+            { id: 14, a: "تصنع لعبة فيديو خاصة بك وتنجح عالمياً", b: "تكتب كتاباً يصبح الأكثر مبيعاً في التاريخ" },
+            { id: 15, a: "تمتلك سيارة أحلامك مجاناً", b: "تمتلك منزل أحلامك مجاناً" },
+            { id: 16, a: "تكون قادراً على رؤية الأشباح والظواهر", b: "تكون قادراً على سماع الأصوات من مسافات بعيدة" },
+            { id: 17, a: "تعيش في درجة حرارة تجمد دائماً", b: "تعيش في طقس صحراوي حار دائماً" },
+            { id: 18, a: "لا تضطر للنوم أبداً (دون تعب)", b: "لا تضطر لتناول الطعام أبداً (دون جوع)" },
+            { id: 19, a: "تفوز بمليون دولار فوراً", b: "تفوز بـ 10 آلاف دولار شهرياً مدى الحياة" },
+            { id: 20, a: "تكون قادراً على تغيير مظهرك الخارجي وقتما تشاء", b: "تكون قادراً على تغيير نبرة صوتك لأي شخص" },
+            { id: 21, a: "تعيش في غواصة تحت المحيط لشهر", b: "تعيش في محطة فضاء دولية لشهر" },
+            { id: 22, a: "تتذكر كل شيء تقرأه أو تراه بدقة 100%", b: "تستطيع نسيان أي ذكرى سيئة تختارها بلمسة زر" },
+            { id: 23, a: "تصبح رئيس دولة لمدة سنة", b: "تصبح أغنى شخص في العالم لمدة شهر واحد" },
+            { id: 24, a: "تتخلى عن مشاهدة الأفلام والمسلسلات للأبد", b: "تتخلى عن الاستماع للموسيقى للأبد" },
+            { id: 25, a: "تكتشف علاجاً لمرض مستعصي", b: "تنهي مشكلة الفقر والمجاعة في كوكب الأرض" },
+            { id: 26, a: "تعمل في وظيفة أحلامك براتب قليل", b: "تعمل في وظيفة مملة جداً براتب خيالي" },
+            { id: 27, a: "تمتلك حاسة تذوق خارقة", b: "تمتلك حاسة نظر حادة جداً كالنسر" },
+            { id: 28, a: "تعيش في الماضي بعام 1920", b: "تعيش في المستقبل بعام 2120" },
+            { id: 29, a: "تتحكم في الطقس والأمطار", b: "تتحكم في نمو النباتات والطبيعة" },
+            { id: 30, a: "تكون أول شخص يهبط على كوكب المريخ", b: "تكون الشخص الذي يكتشف أعمق نقطة في المحيطات" }
+        ];
+
+        // عناصر الواجهة
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+
+        const startBtn = document.getElementById('start-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const restartBtn = document.getElementById('restart-btn');
+
+        const optionA = document.getElementById('option-a');
+        const optionB = document.getElementById('option-b');
+        const textA = document.getElementById('text-a');
+        const textB = document.getElementById('text-b');
+        const barA = document.getElementById('bar-a');
+        const barB = document.getElementById('bar-b');
+        const percentA = document.getElementById('percent-a');
+        const percentB = document.getElementById('percent-b');
+        const questionCounter = document.getElementById('question-counter');
+
+        let currentQuestion = null;
+        let seenQuestions = JSON.parse(localStorage.getItem('seenQuestions')) || [];
+        let statsData = JSON.parse(localStorage.getItem('statsData')) || {};
+
+        // تشغيل اللعبة فور الضغط على الزر الأساسي
+        startBtn.onclick = function() {
+            switchScreen(welcomeScreen, gameScreen);
+            loadNextQuestion();
+        };
+
+        optionA.onclick = function() { handleVote('a'); };
+        optionB.onclick = function() { handleVote('b'); };
+
+        nextBtn.onclick = function() {
+            if (!nextBtn.classList.contains('disabled')) {
+                optionA.style.animation = "fadeInDown 0.3s reverse forwards";
+                optionB.style.animation = "fadeInDown 0.3s reverse forwards";
+                
+                setTimeout(() => {
+                    loadNextQuestion();
+                }, 300);
+            }
+        };
+
+        restartBtn.onclick = function() {
+            seenQuestions = [];
+            localStorage.removeItem('seenQuestions');
+            switchScreen(endScreen, gameScreen);
+            loadNextQuestion();
+        };
+
+        function switchScreen(from, to) {
+            from.classList.remove('active');
+            to.classList.add('active');
+        }
+
+        function loadNextQuestion() {
+            resetOptionsStyles();
+
+            const availableQuestions = questions.filter(q => !seenQuestions.includes(q.id));
+
+            if (availableQuestions.length === 0 || seenQuestions.length >= 30) {
+                switchScreen(gameScreen, endScreen);
+                return;
+            }
+
+            const randomIndex = Math.floor(Math.random() * availableQuestions.length);
+            currentQuestion = availableQuestions[randomIndex];
+
+            textA.textContent = currentQuestion.a;
+            textB.textContent = currentQuestion.b;
+
+            questionCounter.textContent = `السؤال: ${seenQuestions.length + 1} / 30`;
+        }
+
+        function handleVote(choice) {
+            if (optionA.classList.contains('voted')) return;
+
+            const qId = currentQuestion.id;
+
+            if (!statsData[qId]) {
+                statsData[qId] = { a: 0, b: 0 };
+            }
+
+            statsData[qId][choice] += 1;
+            localStorage.setItem('statsData', JSON.stringify(statsData));
+
+            const totalVotes = statsData[qId].a + statsData[qId].b;
+            const percentageA = Math.round((statsData[qId].a / totalVotes) * 100);
+            const percentageB = 100 - percentageA;
+
+            if (choice === 'a') {
+                optionA.classList.add('selected-card');
+            } else {
+                optionB.classList.add('selected-card');
+            }
+
+            optionA.classList.add('voted');
+            optionB.classList.add('voted');
+
+            barA.style.height = `${percentageA}%`;
+            barB.style.height = `${percentageB}%`;
+
+            percentA.textContent = `${percentageA}%`;
+            percentB.textContent = `${percentageB}%`;
+
+            seenQuestions.push(qId);
+            localStorage.setItem('seenQuestions', JSON.stringify(seenQuestions));
+
+            nextBtn.classList.remove('disabled');
+            nextBtn.disabled = false;
+        }
+
+        function resetOptionsStyles() {
+            optionA.className = 'option-card right-card';
+            optionB.className = 'option-card left-card';
+            
+            optionA.style.animation = 'none';
+            optionB.style.animation = 'none';
+            
+            void optionA.offsetWidth; 
+            void optionB.offsetWidth;
+            
+            optionA.style.animation = 'fadeInDown 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards';
+            optionB.style.animation = 'fadeInDown 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards';
+            optionB.style.animationDelay = '0.15s';
+
+            barA.style.height = '0%';
+            barB.style.height = '0%';
+            percentA.textContent = '0%';
+            percentB.textContent = '0%';
+
+            nextBtn.classList.add('disabled');
+            nextBtn.disabled = true;
+        }
+    </script>
+</body>
+</html>
